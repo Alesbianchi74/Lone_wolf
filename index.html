@@ -204,6 +204,9 @@ nav.tabs button.alert{color:var(--blood)}
 .jpath i{color:var(--gold);margin:0 .3em;font-style:normal}
 .jnote{margin:8px 0;padding:2px 0 2px 12px;border-left:2px solid var(--gold);font-style:italic}
 .jnote small,.jcomb small{display:block;font:.8rem var(--fs);color:var(--muted);font-style:normal}
+.jx{border:0;background:var(--blood);color:#fff;width:22px;height:22px;border-radius:11px;font:700 .9rem/22px var(--fs);padding:0;margin:0 6px 0 0;vertical-align:1px;cursor:pointer}
+.jp{display:inline-flex;align-items:center;gap:2px}.jp .jx{margin:0 0 0 3px;width:20px;height:20px;line-height:20px}
+.jedit .jpath{line-height:2.3}
 .jev{margin:8px 0;font:1.02rem var(--fd);color:var(--gold)}
 .jcomb{margin:8px 0;padding:8px 12px;background:var(--surface);border-left:3px solid var(--blood);border-radius:0 10px 10px 0;font:.92rem/1.45 var(--fs)}
 .jcomb ol{margin:4px 0;padding-left:22px;color:var(--muted)}
@@ -802,7 +805,7 @@ function renderComb(c){
   <div class="resbars"><div><div class="note">${T('Tua RESISTENZA','Your ENDURANCE')}: <b>${c.resCur}</b></div><div class="bar ${c.resCur<=6?'low':''}"><i style="width:${Math.min(100,c.resCur/maxRes(c)*100)}%"></i></div></div>
   <div><div class="note">${T('Nemico','Enemy')}: <b>${e.res}</b> / ${e.res0}</div><div class="bar low"><i style="width:${Math.min(100,e.res/e.res0*100)}%"></i></div></div></div>
   <div class="row"><button class="btn pri big wide" data-a="round">${cb.rounds.length?T('Nuovo scontro','Next round'):T('Primo scontro','First round')}</button></div>
-  <div class="row">${e.flee&&e.roundsHere>0?`<button class="btn" data-a="flee">${T('Fuggi (scontro di fuga)','Evade (evasion round)')}</button>`:''}${arciMedReady(c,true)?`<button class="btn pri" data-a="arci-med">${T('Medicina da Arcimaestro: +20','Archmaster Curing: +20')}</button>`:''}<button class="btn sm" data-a="end-combat">${T('Il testo interrompe il combattimento','The text ends the combat')}</button></div>
+  <div class="row">${e.flee&&e.roundsHere>0?`<button class="btn" data-a="flee">${T('Fuggi (scontro di fuga)','Evade (evasion round)')}</button>`:''}${arciMedReady(c,true)?`<button class="btn pri" data-a="arci-med">${T('Medicina da Arcimaestro: +20','Archmaster Curing: +20')}</button>`:''}<button class="btn sm" data-a="end-combat">${T('Il testo interrompe il combattimento','The text ends the combat')}</button><button class="btn sm dng" data-a="cancel-combat">${T('Annulla il combattimento','Cancel the combat')}</button></div>
   ${UI.lastRound?`<p class="note" aria-live="polite">${UI.lastRound}</p>`:''}</section>`;
   // Impostazioni dello scontro
   const locked=cb.rounds.length>0;
@@ -934,31 +937,32 @@ function evText(e){
   if((m=t.match(/^Libro (\d+) completato(?:\. (Diventi Maestro Ramas, nuove Arti Ramastan|Nuova Arte): (.+))?$/))){const nm=m[3]?m[3].split(', ').map(x=>{const a=[...RAMAS,...RAMASTAN].find(a=>a.itn===x);return a?a.n:x}).join(', '):'';return 'Book '+m[1]+' completed'+(m[2]?(m[2].startsWith('Diventi')?'. You become a Kai Master; new Magnakai Disciplines: ':'. New Discipline: ')+nm:'')}
   return t;
 }
-function journalHtml(list){
+function journalHtml(list,base){
+  const ed=UI.jEdit&&base!=null;const X=i=>ed?`<button class="jx" data-a="j-del" data-i="${i}" aria-label="${T('Elimina','Delete')}">×</button>`:'';
   if(!list.length)return '<p class="lead">'+T('Il diario si riempie mentre giochi: paragrafi, combattimenti e note.','The journal fills up as you play: sections, combats and notes.')+'</p>';
   let h='',run=[];
   const flush=()=>{if(run.length){h+=`<p class="jpath">§ ${run.join('<i>›</i>')}</p>`;run=[]}};
   const OUT={vittoria:T('Vittoria','Victory'),fuga:T('Fuga','Evasion'),morte:T('Sconfitta','Defeat'),interrotto:T('Combattimento interrotto dal testo','Combat ended by the text')};
-  for(const e of list){
-    if(e.k==='p'){run.push(esc(e.n));continue}
+  list.forEach((e,j)=>{const i=(base||0)+j;
+    if(e.k==='p'){run.push(ed?`<span class="jp">${esc(e.n)}${X(i)}</span>`:esc(e.n));return}
     flush();
     if(e.k==='b')h+=`<h4 class="jbook">${T('Libro','Book')} ${e.book}<small>${BOOKS[e.book]||''}</small></h4>`;
-    else if(e.k==='e')h+=`<p class="jev">${esc(evText(e))}</p>`;
-    else if(e.k==='n')h+=`<blockquote class="jnote">${esc(e.txt).replace(/\n/g,'<br>')}${e.p?`<small>${T('Paragrafo','Section')} ${e.p}</small>`:''}</blockquote>`;
+    else if(e.k==='e')h+=`<p class="jev">${X(i)}${esc(evText(e))}</p>`;
+    else if(e.k==='n')h+=`<blockquote class="jnote">${X(i)}${esc(e.txt).replace(/\n/g,'<br>')}${e.p?`<small>${T('Paragrafo','Section')} ${e.p}</small>`:''}</blockquote>`;
     else if(e.k==='c'){
       const nm=i=>esc((e.f[i]||e.f[0]||[T('Nemico','Enemy')])[0]);
       const KD=T('ucciso','killed'),UN=T('illeso','unharmed');const rounds=e.r.map(r=>`<li>${T('Numero','Number')} ${r[0]}, ${T('rapporto','ratio')} ${sgn(r[1])}: ${nm(r[4])} ${r[2]==='K'?KD:r[2]?'−'+r[2]:UN}, ${T('Lupo Solitario','Lone Wolf')} ${r[3]==='K'?KD:r[3]?'−'+r[3]:UN}${r[5]?T(' (fuga)',' (evasion)'):''}</li>`).join('');
-      h+=`<div class="jcomb">${T('Combattimento con','Combat with')} ${e.f.map(f=>`<b>${esc(f[0])}</b> (${T('COMB','CS')} ${f[1]}, ${T('RES','EP')} ${f[2]})`).join(', ')}${e.p?`<small>${T('Paragrafo','Section')} ${e.p}</small>`:''}<ol>${rounds}</ol><p class="o">${OUT[e.o]||esc(e.o)} ${T('in','in')} ${e.r.length} ${e.r.length===1?T('scontro','round'):T('scontri','rounds')}, ${T('RESISTENZA','ENDURANCE')} ${e.res}.</p></div>`;
+      h+=`<div class="jcomb">${X(i)}${T('Combattimento con','Combat with')} ${e.f.map(f=>`<b>${esc(f[0])}</b> (${T('COMB','CS')} ${f[1]}, ${T('RES','EP')} ${f[2]})`).join(', ')}${e.p?`<small>${T('Paragrafo','Section')} ${e.p}</small>`:''}<ol>${rounds}</ol><p class="o">${OUT[e.o]||esc(e.o)} ${T('in','in')} ${e.r.length} ${e.r.length===1?T('scontro','round'):T('scontri','rounds')}, ${T('RESISTENZA','ENDURANCE')} ${e.res}.</p></div>`;
     }
-  }
+  });
   flush();return h;
 }
-function openJournal(){
+function openJournal(keepScroll){
   const c=C();if(!c)return;logNotes(c);
   const L=document.getElementById('layer');
-  L.innerHTML=`<div class="full" role="dialog" aria-modal="true" aria-label="${T('Diario','Journal')}"><div class="in"><div class="row"><h1 style="flex:1;margin:0">${T('Diario di '+esc(c.name),esc(c.name)+'’s journal')}</h1><button class="btn" data-a="journal-close">${T('Chiudi','Close')}</button></div>
-  <div class="journal">${journalHtml(c.journal||[])}</div><div class="row" style="margin-top:18px"><button class="btn wide" data-a="journal-close">${T('Chiudi il diario','Close the journal')}</button></div></div></div>`;
-  const f=L.querySelector('.full');requestAnimationFrame(()=>{f.scrollTop=f.scrollHeight});
+  L.innerHTML=`<div class="full" role="dialog" aria-modal="true" aria-label="${T('Diario','Journal')}"><div class="in"><div class="row"><h1 style="flex:1;margin:0">${T('Diario di '+esc(c.name),esc(c.name)+'’s journal')}</h1><button class="btn sm" data-a="j-edit">${UI.jEdit?T('Fine','Done'):T('Modifica','Edit')}</button><button class="btn" data-a="journal-close">${T('Chiudi','Close')}</button></div>
+  ${UI.jEdit?`<p class="note">${T('Tocca × per eliminare una voce. Se ne elimini una per errore, chiudi il diario e usa il tasto ↶ in alto.','Tap × to delete an entry. If you delete one by mistake, close the journal and use the ↶ button at the top.')}</p>`:''}<div class="journal${UI.jEdit?' jedit':''}">${journalHtml(c.journal||[],0)}</div><div class="row" style="margin-top:18px"><button class="btn wide" data-a="journal-close">${T('Chiudi il diario','Close the journal')}</button></div></div></div>`;
+  const f=L.querySelector('.full');requestAnimationFrame(()=>{f.scrollTop=keepScroll!=null?keepScroll:f.scrollHeight});
 }
 
 /* ====== ARCHIVIO LOCALE (mappe) ====== */
@@ -1148,7 +1152,7 @@ function setLang(v){if(v!=='it'&&v!=='en')return;APP.settings.lang=v;APP.setting
   persist(null);document.getElementById('layer').innerHTML='';render()}
 /* ====== AZIONI ====== */
 function snapshotBook(c){const o=JSON.parse(JSON.stringify(c));delete o.bookStart;delete o.journal;c.bookStart=JSON.stringify(o)}
-function startCombat(c,foe){c.combat={enemies:[foe],idx:0,rounds:[],weapon:bestWeapon(c),psi:psiInfo(c).laser&&!foe.immune?'laser':'none',alether:0,mod:0,ambush:0};UI.lastRound=null}
+function startCombat(c,foe){const snap=JSON.parse(JSON.stringify(c));['bookStart','journal','combat','combatSnap'].forEach(k=>delete snap[k]);c.combatSnap=JSON.stringify(snap);c.combat={enemies:[foe],idx:0,rounds:[],weapon:bestWeapon(c),psi:psiInfo(c).laser&&!foe.immune?'laser':'none',alether:0,mod:0,ambush:0};UI.lastRound=null}
 function readFoe(){
   const name=document.getElementById('fname').value.trim()||T('Nemico','Enemy');const comb=num(document.getElementById('fcomb').value,NaN),res=num(document.getElementById('fres').value,NaN);
   if(!Number.isFinite(comb)||!Number.isFinite(res)||res<=0){toast(T('Inserisci Combattività e Resistenza del nemico','Enter the enemy’s Combat Skill and Endurance'));return null}
@@ -1157,7 +1161,7 @@ function readFoe(){
 function endCombat(c,out){
   const cb=c.combat;c.log.push({para:c.para?c.para.n:null,foes:cb.enemies.map(e=>e.name).join(', '),rounds:cb.rounds.length,out,t:Date.now()});
   if(c.journal)c.journal.push({k:'c',p:c.para?c.para.n:null,f:cb.enemies.map(e=>[e.name,e.comb,e.res0,e.res]),r:cb.rounds.map(r=>[r.d,r.ratio,r.eL,r.lL,r.fi??Math.max(0,cb.enemies.findIndex(e=>e.name===r.foe)),r.flee?1:0]),o:out,res:Math.max(0,c.resCur),t:Date.now()});
-  c.combat=null;c.postCombat=out==='vittoria';
+  c.combat=null;delete c.combatSnap;c.postCombat=out==='vittoria';
 }
 /* Risoluzione di uno scontro: calcolata identica per l'anteprima nel rullo e per l'applicazione */
 function computeRound(c,d,flee){
@@ -1260,7 +1264,12 @@ const A={
  fate:async()=>{const d=await drawFate(T('Rullo del Destino','Reel of Fate'));if(d!==null&&!S().animateFate)toast(T('Numero estratto: ','Number picked: ')+d)},
  undo,
  journal:openJournal,
- 'journal-close':()=>{document.getElementById('layer').innerHTML='';render()},
+ 'journal-close':()=>{UI.jEdit=false;document.getElementById('layer').innerHTML='';render()},
+ 'j-edit':()=>{const f=document.querySelector('#layer .full');UI.jEdit=!UI.jEdit;openJournal(f?f.scrollTop:null)},
+ 'j-del':d=>{const i=+d.i;const f=document.querySelector('#layer .full');const y=f?f.scrollTop:null;
+   mutate(c=>{const e=c.journal[i];if(!e||e.k==='b')return;
+     if(e.k==='c'){const foes=e.f.map(x=>x[0]).join(', ');let best=-1,bd=1e9;c.log.forEach((l,k)=>{if(l.foes===foes&&l.rounds===e.r.length&&l.para===e.p){const dd=Math.abs((l.t||0)-(e.t||0));if(dd<bd){bd=dd;best=k}}});if(best>=0&&bd<5000)c.log.splice(best,1)}
+     c.journal.splice(i,1)});openJournal(y)},
  'layer-close':()=>{document.getElementById('layer').innerHTML='';render()},
  rules:openRules,
  'set-lang':d=>setLang(d.v),
@@ -1341,6 +1350,9 @@ const A={
    toast(`${T('Numero','Number')} ${n}${bonus?' + '+bonus+' ('+why.join(', ')+') = '+(n+bonus):''}`)},
  // combattimento
  'foe-add':()=>{const f=readFoe();if(f)mutate(c=>startCombat(c,f))},
+ 'cancel-combat':async()=>{const c=C();if(!c||!c.combat)return;const has=!!c.combatSnap;
+   if(!await confirmBox(T('Annulla il combattimento','Cancel the combat'),has?T('Il combattimento viene cancellato come se non fosse mai iniziato: Resistenza, oggetti e paragrafo tornano com’erano prima del primo scontro, e nel diario non resta traccia.','The combat is erased as if it never started: Endurance, items and section return to how they were before the first round, and nothing is recorded in the journal.'):T('Questo combattimento è iniziato prima dell’aggiornamento: viene cancellato senza lasciare traccia nel diario, ma la Resistenza persa non viene ripristinata. Correggila a mano nella scheda Personaggio.','This combat started before the update: it is erased without a trace in the journal, but lost Endurance is not restored. Fix it by hand on the Character screen.'),T('Annulla il combattimento','Cancel the combat'),true))return;
+   mutate(c=>{if(c.combatSnap){const o=JSON.parse(c.combatSnap);const keep={journal:c.journal,notes:c.notes,notesLogged:c.notesLogged,bookStart:c.bookStart};Object.keys(c).forEach(k=>delete c[k]);Object.assign(c,o,keep)}c.combat=null;delete c.combatSnap});UI.lastRound=null;toast(T('Combattimento annullato','Combat cancelled'))},
  'foe-queue':()=>{const f=readFoe();if(f)mutate(c=>{c.combat.enemies.push(f)})},
  'cb-weapon':d=>mutate(c=>{if(!c.combat.rounds.length)c.combat.weapon=d.id||null},false),
  'cb-psi':d=>mutate(c=>{c.combat.psi=d.v},false),
