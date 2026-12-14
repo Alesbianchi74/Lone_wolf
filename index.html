@@ -813,7 +813,7 @@ function renderComb(c){
   <div class="row"><span style="flex:1">${T('Modificatore dal testo','Modifier from the text')}</span>${step('cb-mod',sgn(cb.mod))}</div>
   <div class="row"><span style="flex:1">${T('Sorpresa o imboscata','Surprise or ambush')}${hasR(c,'fiuto')?T(' (Fiuto la annulla)',' (cancelled by Huntmastery)'):''}</span>${step('cb-amb',sgn(cb.ambush))}</div>
   <ul class="brk">${cc.parts.map(([l,v])=>`<li><span>${esc(l)}</span><span>${sgn(v)}</span></li>`).join('')}<li><span><b>${T('Totale','Total')}</b></span><span><b>${cc.total}</b></span></li></ul>
-  <p class="note">${[e.immune?T('Immune agli attacchi psichici','Immune to psychic attacks'):'',e.undead?T('Non-morto','Undead')+(cc.w&&cc.w.sun?T(': danni raddoppiati dalla Spada del Sole',': damage doubled by the Sommerswerd'):''):'',e.mind?T(`Attacco mentale: −${e.mind} RES a scontro`,`Mindforce attack: −${e.mind} EP per round`)+(mindShield(c)?T(' (annullato dalla tua difesa psichica)',' (blocked by your psychic defence)'):''):'',e.flee?T('Fuga consentita dal testo','Evasion allowed by the text'):''].filter(Boolean).join('. ')}</p></section>`;
+  <p class="note">${[e.immune?T('Immune agli attacchi psichici','Immune to psychic attacks'):'',e.undead?T('Non-morto','Undead')+(cc.w&&cc.w.sun?T(': danni raddoppiati dalla Spada del Sole',': damage doubled by the Sommerswerd'):''):'',e.mind?T(`Attacco mentale: −${e.mind} RES a scontro`,`Mindforce attack: −${e.mind} EP per round`)+(mindShield(c)?T(' (annullato dalla tua difesa psichica)',' (blocked by your psychic defence)'):''):'',e.flee?T('Fuga consentita dal testo','Evasion allowed by the text'):'',e.dmod?(e.dmod==='half'?T('Danni al nemico dimezzati','Enemy damage halved'):T('Danni al nemico raddoppiati','Enemy damage doubled'))+(e.drounds?(e.roundsHere<e.drounds?T(` (ancora ${e.drounds-e.roundsHere} su ${e.drounds} scontri)`,` (${e.drounds-e.roundsHere} of ${e.drounds} rounds left)`):T(' (effetto terminato)',' (effect over)')):''):''].filter(Boolean).join('. ')}</p></section>`;
   if(cb.rounds.length)h+=`<section class="sec"><h2>${T('Scontri','Rounds')}</h2><ul class="log">${cb.rounds.slice().reverse().map(r=>`<li><span class="d">${r.d}</span><span>${esc(r.foe)}: ${r.eL==='K'?'<span class="k">'+T('ucciso','killed')+'</span>':'−'+r.eL}. ${T('Lupo Solitario','Lone Wolf')}: ${r.lL==='K'?'<span class="k">'+T('ucciso','killed')+'</span>':'−'+r.lL}${r.extra?T(` (di cui ${r.extra} per ${esc(r.why)})`,` (of which ${r.extra} from ${esc(r.why)})`):''}. ${T('Rapporto','Ratio')} ${sgn(r.ratio)}.${r.flee?T(' Fuga.',' Evasion.'):''}</span></li>`).join('')}</ul></section>`;
   if(cb.enemies.length>1||true)h+=`<section class="sec"><h2>${T('Nemici','Enemies')}</h2>${cb.enemies.map((x,i)=>`<div class="foe ${i===cb.idx?'cur':''}"><span class="t"><b>${esc(x.name)}</b><br><small class="note">${T('COMBATTIVITÀ','COMBAT SKILL')} ${x.comb}, ${T('RESISTENZA','ENDURANCE')} ${x.res}/${x.res0}${x.res<=0?T(', sconfitto',', defeated'):''}</small></span></div>`).join('')}
   <details><summary class="note" style="padding:10px 0">${T('Aggiungi un nemico in coda','Queue another enemy')}</summary>${foeForm()}<button class="btn" data-a="foe-queue">${T('Aggiungi in coda','Add to queue')}</button></details></section>`;
@@ -822,7 +822,8 @@ function renderComb(c){
 function foeForm(){return `<label class="f"><span>${T('Nome','Name')}</span><input id="fname" placeholder="${T('es. Giak','e.g. Giak')}"></label>
   <div class="grid2"><label class="f"><span>${T('Combattività','Combat Skill')}</span><input id="fcomb" type="number" inputmode="numeric"></label><label class="f"><span>${T('Resistenza','Endurance')}</span><input id="fres" type="number" inputmode="numeric"></label></div>
   <div class="chips"><label class="chip"><input type="checkbox" id="fimm"> ${T('Immune agli attacchi psichici','Immune to psychic attacks')}</label><label class="chip"><input type="checkbox" id="fund"> ${T('Non-morto','Undead')}</label><label class="chip"><input type="checkbox" id="fflee"> ${T('Fuga consentita','Evasion allowed')}</label></div>
-  <label class="f"><span>${T('Attacco mentale del nemico (RESISTENZA persa a ogni scontro, 0 se assente)','Enemy Mindforce attack (ENDURANCE lost each round, 0 if none)')}</span><input id="fmind" type="number" inputmode="numeric" value="0"></label>`}
+  <label class="f"><span>${T('Attacco mentale del nemico (RESISTENZA persa a ogni scontro, 0 se assente)','Enemy Mindforce attack (ENDURANCE lost each round, 0 if none)')}</span><input id="fmind" type="number" inputmode="numeric" value="0"></label>
+  <div class="grid2"><label class="f"><span>${T('Danni subiti dal nemico','Damage taken by the enemy')}</span><select id="fdmod"><option value="">${T('Normali','Normal')}</option><option value="half">${T('Dimezzati (per difetto)','Halved (rounded down)')}</option><option value="double">${T('Raddoppiati','Doubled')}</option></select></label><label class="f"><span>${T('Per i primi … scontri (0 = sempre)','For the first … rounds (0 = always)')}</span><input id="fdrounds" type="number" inputmode="numeric" value="0" min="0"></label></div>`}
 function alForm(c,cb){const al=c.backpack.filter(i=>i.kind==='alether');if(!al.length)return '';
   return `<div class="row"><span style="flex:1">${T('Pozione di Alether (da bere prima del primo scontro)','Alether potion (drink before the first round)')}</span>${al.map(i=>`<button class="btn sm" data-a="cb-alether" data-id="${i.id}" ${cb.alether?'disabled':''}>${T('Bevi','Drink')} ${esc(iname(i.name))} +${i.v}</button>`).join('')}</div>`}
 
@@ -1151,7 +1152,7 @@ function startCombat(c,foe){c.combat={enemies:[foe],idx:0,rounds:[],weapon:bestW
 function readFoe(){
   const name=document.getElementById('fname').value.trim()||T('Nemico','Enemy');const comb=num(document.getElementById('fcomb').value,NaN),res=num(document.getElementById('fres').value,NaN);
   if(!Number.isFinite(comb)||!Number.isFinite(res)||res<=0){toast(T('Inserisci Combattività e Resistenza del nemico','Enter the enemy’s Combat Skill and Endurance'));return null}
-  return {id:uid(),name,comb,res,res0:res,immune:document.getElementById('fimm').checked,undead:document.getElementById('fund').checked,flee:document.getElementById('fflee').checked,mind:Math.max(0,num(document.getElementById('fmind').value)),roundsHere:0};
+  return {id:uid(),name,comb,res,res0:res,immune:document.getElementById('fimm').checked,undead:document.getElementById('fund').checked,flee:document.getElementById('fflee').checked,mind:Math.max(0,num(document.getElementById('fmind').value)),dmod:document.getElementById('fdmod').value,drounds:Math.max(0,num(document.getElementById('fdrounds').value)),roundsHere:0};
 }
 function endCombat(c,out){
   const cb=c.combat;c.log.push({para:c.para?c.para.n:null,foes:cb.enemies.map(e=>e.name).join(', '),rounds:cb.rounds.length,out,t:Date.now()});
@@ -1163,7 +1164,10 @@ function computeRound(c,d,flee){
   const cb=c.combat,e=cb.enemies[cb.idx],p=psiInfo(c);let psi=cb.psi,switched=false;
   if(psi==='raggio'&&c.resCur<=p.min){psi=p.laser?'laser':'none';switched=true}
   const cc=combatComb(c,{...cb,psi},e);const ratio=cc.total-e.comb;const r=crt(ratio,d);
-  let eL=r.n==='K'?'K':-r.n;const sun=!!(cc.w&&cc.w.sun&&e.undead);if(eL!=='K'&&sun)eL*=2;if(flee)eL=0;
+  let eL=r.n==='K'?'K':-r.n;const sun=!!(cc.w&&cc.w.sun&&e.undead);if(eL!=='K'&&sun)eL*=2;
+  const dmod=e.dmod&&(!e.drounds||e.roundsHere<e.drounds)?e.dmod:'';const eRaw=eL;
+  if(eL!=='K'&&dmod==='half')eL=Math.floor(eL/2);if(eL!=='K'&&dmod==='double')eL*=2;
+  if(flee)eL=0;
   const lL=r.l==='K'?'K':-r.l;let extra=0;const why=[];
   if(!e.immune&&psi==='raggio'&&p.raggio){extra+=p.cost;why.push(T('Raggio Psichico','Psi-surge'))}
   if(e.mind&&!mindShield(c)){extra+=e.mind;why.push(T('attacco mentale','Mindforce'))}
@@ -1171,13 +1175,13 @@ function computeRound(c,d,flee){
   const eAfter=eL==='K'?0:Math.max(0,e.res-eL),lAfter=Math.max(0,c.resCur-dmg);
   const nextFoe=cb.enemies.find((x,i)=>i!==cb.idx&&x.res>0);
   const end=lAfter<=0?'morte':flee?'fuga':eAfter<=0?(nextFoe?'next':'vittoria'):null;
-  return {d,ratio,total:cc.total,eL,lL,extra,why:why.join(T(' e ',' and ')),dmg,eAfter,lAfter,psi,switched,e,sun,end,nextFoe};
+  return {d,ratio,total:cc.total,eL,eRaw,dmod:flee?'':dmod,lL,extra,why:why.join(T(' e ',' and ')),dmg,eAfter,lAfter,psi,switched,e,sun,end,nextFoe};
 }
 function roundHtml(R){
   const me=R.lL==='K'?T('ucciso','killed'):R.dmg?`−${R.dmg} ${T('RES','EP')}`:T('nessun danno','no damage');
   const foe=R.eL==='K'?T('ucciso','killed'):R.eL?`−${R.eL} ${T('RES','EP')}`:T('nessun danno','no damage');
   const end={morte:T('Lupo Solitario cade.','Lone Wolf falls.'),fuga:T('Sei fuggito.','You have evaded.'),vittoria:esc(R.e.name)+T(' è sconfitto.',' is defeated.'),next:R.nextFoe?esc(R.e.name)+T(' è sconfitto: ora affronti ',' is defeated: now you face ')+esc(R.nextFoe.name)+'.':''}[R.end]||'';
-  const notes=[R.extra?T(`Di cui ${R.extra} per ${R.why}.`,`Of which ${R.extra} from ${R.why}.`):'',R.sun&&R.eL&&R.eL!=='K'?T('Danni raddoppiati dalla Spada del Sole.','Damage doubled by the Sommerswerd.'):'',R.switched?T('RESISTENZA troppo bassa per il Raggio Psichico: usi lo Psicolaser.','ENDURANCE too low for Psi-surge: you use Mindblast.'):''].filter(Boolean).join(' ');
+  const notes=[R.extra?T(`Di cui ${R.extra} per ${R.why}.`,`Of which ${R.extra} from ${R.why}.`):'',R.dmod&&R.eRaw!=='K'?(R.dmod==='half'?T(`Danni al nemico dimezzati: ${R.eRaw} → ${R.eL}.`,`Enemy damage halved: ${R.eRaw} → ${R.eL}.`):T(`Danni al nemico raddoppiati: ${R.eRaw} → ${R.eL}.`,`Enemy damage doubled: ${R.eRaw} → ${R.eL}.`)):'',R.sun&&R.eL&&R.eL!=='K'?T('Danni raddoppiati dalla Spada del Sole.','Damage doubled by the Sommerswerd.'):'',R.switched?T('RESISTENZA troppo bassa per il Raggio Psichico: usi lo Psicolaser.','ENDURANCE too low for Psi-surge: you use Mindblast.'):''].filter(Boolean).join(' ');
   return `<div class="rres"><div class="rl me"><span class="who">${T('Lupo Solitario','Lone Wolf')}</span><b class="${R.dmg?'':'zero'}">${me}</b><small>${T('resta','left')} ${R.lAfter}</small></div>
   <div class="rl foe"><span class="who">${esc(R.e.name)}</span><b class="${R.eL?'':'zero'}">${foe}</b><small>${T('resta','left')} ${R.eAfter}</small></div></div>
   ${notes?`<p class="note">${notes}</p>`:''}${end?`<p class="rend">${end}</p>`:''}`;
